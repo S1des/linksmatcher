@@ -1,6 +1,6 @@
-import { ChevronDown, Download, FileSpreadsheet, Link2, Loader2, RotateCcw, Search } from "lucide-react";
+import { ChevronDown, Download, FileSpreadsheet, KeyRound, Link2, Loader2, RotateCcw, Search } from "lucide-react";
 import { FormEvent, useMemo, useState } from "react";
-import { exportResults, matchLinks, MatchResponse, SourceKey, SourceMeta } from "./api";
+import { exportResults, matchLinks, MatchResponse, SourceKey, SourceResult } from "./api";
 import "./styles.css";
 
 const SOURCE_DESCRIPTIONS: Record<SourceKey, string> = {
@@ -20,7 +20,7 @@ function compactValue(value: unknown) {
   return text.length > 140 ? `${text.slice(0, 140)}...` : text;
 }
 
-function ResultTable({ source, rows }: { source: SourceMeta; rows: Array<Record<string, string>> }) {
+function ResultTable({ source, rows }: { source: SourceResult; rows: Array<Record<string, string>> }) {
   const columns = source.columns.filter((column) => column !== "id").slice(0, 14);
 
   if (!rows.length) {
@@ -55,14 +55,12 @@ function ResultTable({ source, rows }: { source: SourceMeta; rows: Array<Record<
 
 function SourcePanel({
   source,
-  rows,
   disabled,
   onExport,
   collapsed,
   onToggle,
 }: {
-  source: SourceMeta;
-  rows: Array<Record<string, string>>;
+  source: SourceResult;
   disabled: boolean;
   onExport: () => void;
   collapsed: boolean;
@@ -79,13 +77,13 @@ function SourcePanel({
           <ChevronDown className="chevron" size={20} />
         </button>
         <div className="source-actions">
-          <span className="count-pill">{rows.length.toLocaleString()} rows</span>
-          <button className="icon-button" disabled={disabled || !rows.length} onClick={onExport} title="Export this source" type="button">
+          <span className="count-pill">{source.count.toLocaleString()} rows</span>
+          <button className="icon-button" disabled={disabled} onClick={onExport} title="Export this source" type="button">
             <Download size={17} />
           </button>
         </div>
       </div>
-      {!collapsed && <ResultTable source={source} rows={rows} />}
+      {!collapsed && <ResultTable source={source} rows={source.rows} />}
     </section>
   );
 }
@@ -93,28 +91,26 @@ function SourcePanel({
 export default function App() {
   const [text, setText] = useState("");
   const [file, setFile] = useState<File | null>(null);
+  const [token, setToken] = useState("");
   const [data, setData] = useState<MatchResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [exporting, setExporting] = useState(false);
   const [collapsedSources, setCollapsedSources] = useState<Record<string, boolean>>({});
 
-  const totalRows = useMemo(() => {
-    if (!data) return 0;
-    return Object.values(data.counts).reduce<number>((sum, count) => sum + Number(count), 0);
-  }, [data]);
-
-  const matchedSources = useMemo(() => {
-    if (!data) return [];
-    return data.sources.filter((source) => (data.results[source.key] || []).length > 0);
-  }, [data]);
+  const totalRows = data?.total ?? 0;
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setLoading(true);
     setError("");
+    if (!token.trim()) {
+      setLoading(false);
+      setError("API token is required.");
+      return;
+    }
     try {
-      setData(await matchLinks(text, file));
+      setData(await matchLinks(text, file, token.trim()));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
     } finally {
@@ -124,10 +120,14 @@ export default function App() {
 
   async function runExport(source: SourceKey | "all") {
     if (!data) return;
+    if (!token.trim()) {
+      setError("API token is required.");
+      return;
+    }
     setExporting(true);
     setError("");
     try {
-      await exportResults(source, data);
+      await exportResults(source, data, token.trim());
     } catch (err) {
       setError(err instanceof Error ? err.message : "Export failed");
     } finally {
@@ -138,6 +138,7 @@ export default function App() {
   function clearState() {
     setText("");
     setFile(null);
+    setToken("");
     setData(null);
     setError("");
     setExporting(false);
@@ -159,6 +160,10 @@ export default function App() {
             <Link2 size={18} />
             <span>Input</span>
           </div>
+          <label className="token-field">
+            <KeyRound size={18} />
+            <input type="password" value={token} onChange={(event) => setToken(event.target.value)} placeholder="API token" autoComplete="off" />
+          </label>
           <textarea value={text} onChange={(event) => setText(event.target.value)} placeholder={"example.com\nhttps://techbullion.com/page\nwww.site.org"} />
           <div className="action-row">
             <label className="action-button secondary-action">
@@ -166,11 +171,11 @@ export default function App() {
               <span className="button-label">{file ? file.name : "Import XLSX"}</span>
               <input type="file" accept=".xlsx" onChange={(event) => setFile(event.target.files?.[0] || null)} />
             </label>
-            <button className="action-button primary-action" type="submit" disabled={loading}>
+            <button className="action-button primary-action" type="submit" disabled={loading || !token.trim()}>
               {loading ? <Loader2 className="spin" size={18} /> : <Search size={18} />}
               <span className="button-label">Match links</span>
             </button>
-            <button className="action-button secondary-action" type="button" disabled={!data || exporting} onClick={() => runExport("all")}>
+            <button className="action-button secondary-action" type="button" disabled={!data || exporting || !token.trim()} onClick={() => runExport("all")}>
               <Download size={18} />
               <span className="button-label">Export merged</span>
             </button>
@@ -196,12 +201,11 @@ export default function App() {
             <Download size={18} />
             <span>Output</span>
           </div>
-          {matchedSources.length ? (
-            matchedSources.map((source) => (
+          {data.sources.length ? (
+            data.sources.map((source) => (
               <SourcePanel
                 key={source.key}
                 source={source}
-                rows={data.results[source.key] || []}
                 disabled={exporting}
                 onExport={() => runExport(source.key)}
                 collapsed={Boolean(collapsedSources[source.key])}

@@ -28,6 +28,7 @@ body {
 }
 
 button,
+input,
 textarea {
   font: inherit;
 }
@@ -97,6 +98,39 @@ h1 {
   margin-bottom: 14px;
   color: #303134;
   font-weight: 650;
+}
+
+.token-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(420px, 100%);
+  min-height: 48px;
+  margin: 0 auto 14px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--text-muted);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+
+.token-field:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(26, 115, 232, 0.15), var(--shadow-2);
+}
+
+.token-field input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  color: #202124;
+  background: transparent;
+}
+
+.token-field input::placeholder {
+  color: #8a9099;
 }
 
 textarea {
@@ -426,4 +460,191 @@ tbody tr:hover {
   .action-row {
     grid-template-columns: 1fr;
   }
+}
+
+/* ── Doc page ── */
+
+.doc-main {
+  width: min(860px, calc(100vw - 40px));
+  margin: 0 auto;
+  padding: 48px 0 72px;
+}
+
+.doc-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.doc-header {
+  padding-bottom: 32px;
+  border-bottom: 1px solid var(--outline);
+  margin-bottom: 8px;
+}
+
+.doc-header h1 {
+  font-size: 36px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+}
+
+.doc-header p {
+  margin-top: 10px;
+  color: var(--text-muted);
+  font-size: 15px;
+}
+
+.doc-section {
+  padding: 36px 0;
+  border-bottom: 1px solid var(--outline);
+}
+
+.doc-section h2 {
+  margin: 0 0 12px;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+
+.doc-section h3 {
+  margin: 24px 0 8px;
+  font-size: 14px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-muted);
+}
+
+.doc-section p {
+  margin: 10px 0;
+  color: #3c4043;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.doc-section p:first-of-type {
+  margin-top: 0;
+}
+
+.doc-section code {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #eef1f6;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 13px;
+  color: #174ea6;
+}
+
+.doc-endpoint {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0 16px;
+  padding: 10px 16px;
+  border: 1px solid var(--outline);
+  border-radius: 10px;
+  background: var(--surface-soft);
+}
+
+.doc-method {
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.doc-method-get {
+  background: #e6f4ea;
+  color: #1e7e34;
+}
+
+.doc-method-post {
+  background: #e8f0fe;
+  color: #174ea6;
+}
+
+.doc-path {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 14px;
+  color: #202124;
+  background: transparent;
+  padding: 0;
+}
+
+.doc-code {
+  margin: 10px 0;
+  padding: 16px 20px;
+  border-radius: 12px;
+  background: #1e1e2e;
+  color: #cdd6f4;
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.65;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.doc-table-wrap {
+  overflow-x: auto;
+  margin: 10px 0;
+  border: 1px solid var(--outline);
+  border-radius: 10px;
+}
+
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.doc-table th,
+.doc-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--outline);
+  text-align: left;
+  white-space: normal;
+  max-width: none;
+}
+
+.doc-table th {
+  background: var(--surface-soft);
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  position: static;
+}
+
+.doc-table tr:last-child td {
+  border-bottom: none;
+}
+
+.doc-table td:first-child {
+  font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+  font-size: 13px;
+  color: #174ea6;
+  white-space: nowrap;
+}
+
+.doc-note {
+  color: var(--text-muted) !important;
+  font-size: 13px !important;
+}
+
+.doc-footer {
+  margin-top: 40px;
+  color: var(--text-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+.doc-footer a {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.doc-footer a:hover {
+  text-decoration: underline;
 }

@@ -1,8 +1,11 @@
+from typing import List
+
 from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
+from .auth import require_api_token
 from .database import get_db
 from .domain_utils import parse_text_domains
 from .excel_io import build_export_workbook, domains_from_xlsx
@@ -27,11 +30,12 @@ def health():
 
 @app.post("/api/match")
 async def match_links(
-    text: str = Form(""),
+    domain: List[str] = Form([]),
     file: UploadFile | None = File(None),
     db: Session = Depends(get_db),
+    _token: None = Depends(require_api_token),
 ):
-    domains = parse_text_domains(text)
+    domains = parse_text_domains("\n".join(domain))
 
     if file and file.filename:
         content = await file.read()
@@ -55,7 +59,7 @@ async def match_links(
 
 
 @app.post("/api/export/{source}")
-async def export_results(source: str, payload: dict):
+async def export_results(source: str, payload: dict, _token: None = Depends(require_api_token)):
     if source != "all" and source not in SOURCE_CONFIG:
         raise HTTPException(status_code=404, detail="Unknown source")
 

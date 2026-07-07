@@ -2,27 +2,28 @@ const API_BASE = import.meta.env.VITE_API_BASE || "";
 
 export type SourceKey = "adsy" | "collaborator" | "linksmanagement" | "linksmanagement_guest_post";
 
-export type SourceMeta = {
+export type SourceResult = {
   key: SourceKey;
   label: string;
+  count: number;
   columns: string[];
+  rows: Array<Record<string, string>>;
 };
 
 export type MatchResponse = {
   inputs: string[];
-  counts: Record<SourceKey, number>;
-  summary: Array<Record<string, string | number>>;
-  sources: SourceMeta[];
-  results: Record<SourceKey, Array<Record<string, string>>>;
+  total: number;
+  sources: SourceResult[];
 };
 
-export async function matchLinks(text: string, file: File | null): Promise<MatchResponse> {
+export async function matchLinks(text: string, file: File | null, token: string): Promise<MatchResponse> {
   const form = new FormData();
-  form.append("text", text);
+  form.append("domain", text);
   if (file) form.append("file", file);
 
   const response = await fetch(`${API_BASE}/api/match`, {
     method: "POST",
+    headers: { "X-API-Token": token },
     body: form,
   });
 
@@ -34,10 +35,10 @@ export async function matchLinks(text: string, file: File | null): Promise<Match
   return response.json();
 }
 
-export async function exportResults(source: SourceKey | "all", payload: MatchResponse) {
+export async function exportResults(source: SourceKey | "all", payload: MatchResponse, token: string) {
   const response = await fetch(`${API_BASE}/api/export/${source}`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", "X-API-Token": token },
     body: JSON.stringify(payload),
   });
 

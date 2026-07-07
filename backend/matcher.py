@@ -1,5 +1,3 @@
-from collections import defaultdict
-
 from sqlalchemy import bindparam, text
 
 from .domain_utils import domain_variants, normalize_domain
@@ -160,25 +158,24 @@ def match_domains(db, domains):
             seen.add(normalized_domain)
             normalized.append(normalized_domain)
 
-    results = {}
-    grouped = defaultdict(lambda: {key: 0 for key in SOURCE_CONFIG})
-
-    for source_key in SOURCE_CONFIG:
+    sources = []
+    total = 0
+    for source_key, config in SOURCE_CONFIG.items():
         rows = fetch_source(db, source_key, normalized)
-        results[source_key] = rows
         for row in rows:
-            match_domain = row.get("_match_domain")
-            if match_domain:
-                grouped[match_domain][source_key] += 1
+            row.pop("_match_domain", None)
+        if rows:
+            sources.append({
+                "key": source_key,
+                "label": config["label"],
+                "count": len(rows),
+                "columns": config["columns"],
+                "rows": rows,
+            })
+            total += len(rows)
 
-    counts = {source: len(rows) for source, rows in results.items()}
     return {
         "inputs": normalized,
-        "counts": counts,
-        "summary": [{"domain": domain, **grouped[domain]} for domain in normalized],
-        "sources": [
-            {"key": key, "label": config["label"], "columns": config["columns"]}
-            for key, config in SOURCE_CONFIG.items()
-        ],
-        "results": results,
+        "total": total,
+        "sources": sources,
     }

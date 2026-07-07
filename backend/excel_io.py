@@ -38,15 +38,16 @@ def build_export_workbook(payload, source="all"):
     workbook = Workbook()
     workbook.remove(workbook.active)
 
-    results = payload.get("results") or {}
+    sources = payload.get("sources") or []
     if source == "all":
-        for key, config in SOURCE_CONFIG.items():
-            rows = results.get(key) or []
+        for src in sources:
+            rows = src.get("rows") or []
             if rows:
-                write_sheet(workbook, config["label"], config["columns"], rows)
+                write_sheet(workbook, src["label"], src["columns"], rows)
     else:
-        config = SOURCE_CONFIG[source]
-        write_sheet(workbook, config["label"], config["columns"], results.get(source) or [])
+        src = next((s for s in sources if s["key"] == source), None)
+        if src:
+            write_sheet(workbook, src["label"], src["columns"], src.get("rows") or [])
 
     if not workbook.sheetnames:
         write_sheet(workbook, "No Matches", ["message"], [{"message": "No matched rows"}])

@@ -104,6 +104,11 @@ export default function App() {
     return Object.values(data.counts).reduce<number>((sum, count) => sum + Number(count), 0);
   }, [data]);
 
+  const matchedSources = useMemo(() => {
+    if (!data) return [];
+    return data.sources.filter((source) => (data.results[source.key] || []).length > 0);
+  }, [data]);
+
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
     setLoading(true);
@@ -191,22 +196,26 @@ export default function App() {
             <Download size={18} />
             <span>Output</span>
           </div>
-          {data.sources.map((source) => (
-            <SourcePanel
-              key={source.key}
-              source={source}
-              rows={data.results[source.key] || []}
-              disabled={exporting}
-              onExport={() => runExport(source.key)}
-              collapsed={Boolean(collapsedSources[source.key])}
-              onToggle={() =>
-                setCollapsedSources((current) => ({
-                  ...current,
-                  [source.key]: !current[source.key],
-                }))
-              }
-            />
-          ))}
+          {matchedSources.length ? (
+            matchedSources.map((source) => (
+              <SourcePanel
+                key={source.key}
+                source={source}
+                rows={data.results[source.key] || []}
+                disabled={exporting}
+                onExport={() => runExport(source.key)}
+                collapsed={Boolean(collapsedSources[source.key])}
+                onToggle={() =>
+                  setCollapsedSources((current) => ({
+                    ...current,
+                    [source.key]: !current[source.key],
+                  }))
+                }
+              />
+            ))
+          ) : (
+            <div className="empty-state">No matched sources.</div>
+          )}
         </section>
       )}
     </main>
